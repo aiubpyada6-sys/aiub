@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ئەیوب</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#111827" />
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .card { max-width: 680px; margin: 0 auto; background: #1e293b; padding: 20px; border-radius: 14px; }
+    input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; font-size: 15px; }
+    input { background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+    button { background: #22c55e; color: #052e16; font-weight: 700; cursor: pointer; border: none; }
+    ul { padding-right: 18px; }
+    li { margin: 8px 0; }
+    .muted { color: #94a3b8; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>ئەیوب</h1>
+    <p class="muted" id="status">لە حالەتی بەستنەوە بە Firebase...</p>
+
+    <input id="itemInput" placeholder="ناوی مۆدێل یان تێبینی بنووسە..." />
+    <button id="addBtn">زیادکردن</button>
+
+    <ul id="itemsList"></ul>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD1ow2qqjVD4CE0WXNZtDJCtcQa86neqy8",
+      authDomain: "aiub-dd0ce.firebaseapp.com",
+      projectId: "aiub-dd0ce",
+      storageBucket: "aiub-dd0ce.firebasestorage.app",
+      messagingSenderId: "435439691263",
+      appId: "1:435439691263:web:85910585805e8c55f973ca"
+    };
+
+    const ADMIN_PIN = "2009";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const colRef = collection(db, "aiub_items");
+
+    const statusEl = document.getElementById("status");
+    const inputEl = document.getElementById("itemInput");
+    const listEl = document.getElementById("itemsList");
+
+    document.getElementById("addBtn").addEventListener("click", async () => {
+      const title = inputEl.value.trim();
+      if (!title) return;
+      const pin = prompt("PINی ئەدمین بنووسە:");
+      if (pin !== ADMIN_PIN) {
+        alert("PIN هەڵەیە");
+        return;
+      }
+      await addDoc(colRef, { title, createdAt: serverTimestamp() });
+      inputEl.value = "";
+    });
+
+    const q = query(colRef, orderBy("createdAt", "desc"));
+    onSnapshot(q, (snap) => {
+      statusEl.textContent = "پەیوەستە (Live Sync چالاکە)";
+      listEl.innerHTML = "";
+      snap.forEach((doc) => {
+        const li = document.createElement("li");
+        li.textContent = doc.data().title || "";
+        listEl.appendChild(li);
+      });
+    }, (err) => {
+      statusEl.textContent = "هەڵە لە داتابەیس: " + err.message;
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
